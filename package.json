@@ -1,0 +1,26 @@
+{
+  "name": "yuevaan-pos",
+  "version": "1.0.0",
+  "description": "Yuevaan POS: multi-business point of sale and business management, with an Express and SQLite back-end",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/",
+    "backup": "node server/backup.js",
+    "restore": "node server/restore.js",
+    "admin": "node server/create-admin.js",
+    "demo": "node server/seed-demo.js",
+    "build": "node build.js",
+    "start:api": "node server.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
