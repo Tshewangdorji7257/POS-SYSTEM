@@ -10,11 +10,8 @@
     "restore": "node server/restore.js",
     "admin": "node server/create-admin.js",
     "demo": "node server/seed-demo.js",
-    "build": "node build.js",
-    "start:api": "node server.js"
-  },
-  "devDependencies": {
-    "esbuild": "^0.24.0"
+    "build": "npm --prefix web run build",
+    "web": "npm --prefix web run dev"
   },
   "dependencies": {
     "better-sqlite3": "^11.10.0",

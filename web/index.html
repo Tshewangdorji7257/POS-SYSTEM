@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>POS SYSTEM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Tibetan:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>#boot-loader{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;z-index:9999;transition:opacity .45s}#boot-loader img{width:150px;animation:blp 1.3s ease-in-out infinite}.bl-spin{width:34px;height:34px;border:4px solid #dbe3ec;border-top-color:#0B5CAB;border-radius:50%;animation:bls .8s linear infinite}@keyframes bls{to{transform:rotate(360deg)}}@keyframes blp{50%{transform:scale(1.07)}}</style>
+</head>
+<body>
+<div id="boot-loader"><img id="boot-logo" alt="Yuevaan Consultancy"><div class="bl-spin"></div></div>
+<div id="app"></div>
+<!-- Vendored: loaded before any app code. Same absolute paths the Express server
+     already serves, so Vite's proxy passes the IDENTICAL bytes the server itself
+     imports. Never shadow these with npm packages. -->
+<script src="/qrcode.js"></script>
+<script src="/logo.js"></script>
+<!-- logo.js declares `const LOGO_DATA_URI` which is a classic-script global
+     reachable by bare identifier but NOT attached to window. Bridge it so
+     module scripts (React) can read it from window.LOGO_DATA_URI. -->
+<script>window.LOGO_DATA_URI = (typeof LOGO_DATA_URI !== 'undefined') ? LOGO_DATA_URI : '';</script>
+<script src="/shared/pricing.js"></script>
+<script src="/shared/catalog.js"></script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

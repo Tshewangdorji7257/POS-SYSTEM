@@ -1,6 +1,6 @@
 # Yuevaan POS
 
-Point of sale and business management for shops, restaurants, pharmacies, clinics, salons, repair centres and hotels in Bhutan. An Express server keeps every record in one SQLite database; the screens run in the browser.
+Point of sale and business management for shops, restaurants, pharmacies, clinics, salons, repair centres and hotels in Bhutan. An Express server keeps every record in one SQLite database; the browser runs a React app that talks to it.
 
 ## Start
 
@@ -8,20 +8,44 @@ Node 20 or newer.
 
 ```
 npm install
-npm start
+npm --prefix web install
+npm run build          # build the React app into web/dist/
+npm start              # Express serves the app and the API on port 4000
 ```
 
-Open http://localhost:4000 and register a business. To try it with practice data, run `npm run demo` first: it adds one practice business of each type and prints their sign-in details once.
+Open **http://localhost:4000** for the marketing landing, then Log in or Register your business. To try it with practice data, run `npm run demo` first: it adds one practice business of each type and prints their sign-in details once.
+
+### Development (hot reload for the React app)
+
+```
+npm start                     # terminal 1: Express + API on :4000
+npm --prefix web run dev      # terminal 2: Vite on :5173 (proxies /api to :4000)
+```
+
+Open http://localhost:5173 for the React app with hot reload. If login is refused with "This request came from another website", tell the Vite proxy to rewrite the Origin header on `/api`:
+
+```ts
+// web/vite.config.ts
+'/api': {
+  target: 'http://127.0.0.1:4000',
+  changeOrigin: true,
+  configure: (proxy) => proxy.on('proxyReq', r => r.setHeader('origin', 'http://127.0.0.1:4000')),
+},
+```
+
+### Commands
 
 | Command | What it does |
 |---|---|
-| `npm start` | Starts the server |
-| `npm test` | Runs the automated tests on a temporary database |
+| `npm start` | Starts the server. Serves the landing at `/`, the React app at `/dashboard`, `/pos`, … and the API at `/api/v1/*` |
+| `npm run build` | Builds the React app into `web/dist/` so Express can serve it |
+| `npm run web` | Starts the Vite dev server (hot reload) |
+| `npm test` | 37 server tests on a temporary database |
+| `npm --prefix web test` | 36 React / vitest tests |
 | `npm run admin` | Creates a platform administrator (approves subscriptions, manages plans) or resets the password |
 | `npm run backup` | Saves and checks a copy of the database. The server also does this at start and every 6 hours, keeping 28 |
 | `npm run restore -- <file>` | Puts a copy back. Stop the server first; the current database is kept beside it |
-| `npm run demo` | Adds practice businesses |
-| `npm run build` | Minified browser files in `dist/` |
+| `npm run demo` | Adds nine practice businesses — one of each type |
 
 ## Settings (environment variables)
 
@@ -40,15 +64,17 @@ Before real use on a network or the internet: serve it over HTTPS through a reve
 
 | Path | What it is |
 |---|---|
+| `landing.html` | Marketing page served at `/` |
+| `web/src/` | React app (TypeScript + Vite). Screens live in `features/` and `screens/` |
+| `web/dist/` | Built React bundle (produced by `npm run build`) |
 | `server/migrations/` | Database tables. Add a new numbered file for a change; never edit one that has run |
 | `server/routes/` | API under `/api/v1`, one file per area |
 | `server/services/` | Stock, sales and payments. All stock and money changes go through here |
 | `shared/catalog.js` | Business types, screens, roles and permissions |
-| `shared/pricing.js` | Price, discount and GST sums, used by both the server and the till |
-| `app.html`, `script.js`, `js/`, `style.css` | The screens |
-| `tests/` | Automated tests |
-| `index.html`, `bg.js` | The earlier landing page, at `/index.html` |
-| `server.js`, `data/` | The earlier demo API (`npm run start:api`, port 3000). The app no longer uses it |
+| `shared/pricing.js` | Price, discount and GST sums, loaded identically by the server and the browser |
+| `app.html`, `script.js`, `js/`, `style.css` | The original vanilla UI, still reachable at `/app.html` as a fallback |
+| `tests/` | Server tests |
+| `web/tests/` | React smoke / Playwright tests |
 
 ## Rules the server enforces
 
@@ -61,15 +87,11 @@ Before real use on a network or the internet: serve it over HTTPS through a reve
 
 ## Payments
 
-mBoB, mPay, other wallets, bank transfers and cards are recorded by hand and marked "Unchecked" until someone in the business confirms the money arrived (Payments > To check). There is no live connection to any bank. Adding one needs a merchant agreement and API credentials from the provider, and code for that provider in `server/services/payments.js`.
+mBoB, mPay, other wallets, bank transfers and cards are recorded by hand and marked "Unchecked" until someone in the business confirms the money arrived (Payments → To check). There is no live connection to any bank. Adding one needs a merchant agreement and API credentials from the provider, and code for that provider in `server/services/payments.js`.
 
 ## GST
 
 New businesses with a GST number start with a 5% standard and a 0% rate, dated 2026-01-01. Check the rates, the registration threshold and the invoice rules with the Department of Revenue and Customs, then set them in Settings.
-
-## Moving from the old version
-
-The old version kept records in the browser. Download a backup there, then use Settings > Backup > "Bring in a backup from the old version". It adds products, customers and suppliers. Old sales, staff and unpaid customer balances are not brought in.
 
 ## Registration map
 

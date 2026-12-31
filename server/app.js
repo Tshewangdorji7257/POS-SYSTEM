@@ -38,10 +38,23 @@ function createApp(db, opts = {}) {
   api.use((req, res, next) => next(C.notFound('There is no such address in the API.')));
 
   // Only the files the app needs are served. The database, server code and data folder never are.
-  const files = ['index.html', 'app.html', 'script.js', 'style.css', 'logo.js', 'qrcode.js', 'bg.js'];
-  app.get('/', (req, res) => res.redirect('/app.html'));
+  const files = ['app.html', 'script.js', 'style.css', 'logo.js', 'qrcode.js', 'bg.js'];
   files.forEach(f => app.get('/' + f, (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, f)); }));
   for (const d of ['js', 'shared']) app.use('/' + d, express.static(path.join(root, d), { index: false, dotfiles: 'ignore', setHeaders: r => r.setHeader('Cache-Control', 'no-cache') }));
+
+  // Marketing landing page at the root — leads visitors to /login or /register.
+  app.get('/', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'landing.html')); });
+
+  // React app: serve the built bundle, with a catch-all so client-side routes
+  // (e.g. /dashboard, /pos) still resolve to the SPA on a hard reload.
+  const distDir = path.join(root, 'web', 'dist');
+  app.use(express.static(distDir, { index: false, dotfiles: 'ignore', setHeaders: r => r.setHeader('Cache-Control', 'no-cache') }));
+  // Only extension-less paths (e.g. /dashboard) fall through to the SPA; a
+  // request for a file (.db, .json, .js) that wasn't served above still 404s.
+  app.get(/^\/(?!api(?:\/|$))[^.]*$/, (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(distDir, 'index.html'), (err) => err && next(err));
+  });
 
   app.use((err, req, res, next) => {
     if (res.headersSent) return next(err);

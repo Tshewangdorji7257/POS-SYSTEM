@@ -1,6 +1,0 @@
-[
-  { "id": "api_cus_1", "business": "Test Restaurant", "name": "Kinley Penjor", "type": "Regular Customer", "phone": "+975 17301122", "address": "Norzin Lam, Thimphu", "totalSpent": 14200, "outstandingBalance": 0, "active": true, "notes": "Loaded from the back-end API." },
-  { "id": "api_cus_2", "business": "Test Restaurant", "name": "Bhutan Tourism Desk", "type": "Corporate Customer", "phone": "+975 2 331122", "email": "desk@tourism.example.bt", "address": "Thimphu", "gstId": "GST-100777001", "creditLimit": 30000, "totalSpent": 56000, "outstandingBalance": 0, "active": true, "notes": "Loaded from the back-end API." },
-  { "id": "api_cus_3", "business": "Pema Store", "name": "Chimi Lhamo", "type": "Regular Customer", "phone": "+975 17402233", "address": "Changzamtok, Thimphu", "totalSpent": 8300, "outstandingBalance": 0, "active": true, "notes": "Loaded from the back-end API." },
-  { "id": "api_cus_4", "business": "Pema Store", "name": "Lhaki Retail Traders", "type": "Wholesale Customer", "phone": "+975 17503344", "address": "Olakha, Thimphu", "gstId": "GST-100777002", "creditLimit": 60000, "totalSpent": 120000, "outstandingBalance": 4500, "active": true, "notes": "Loaded from the back-end API." }
-]
