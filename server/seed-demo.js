@@ -10,7 +10,8 @@ const SHOPS = {
   Salon: ['Demo Salon', [['Haircut', 300, 0], ['Hair colour', 1500, 0], ['Shampoo', 450, 300, 12]]],
   Clinic: ['Demo Clinic', [['Consultation', 500, 0], ['Dressing', 200, 0]]],
   Repair: ['Demo Repair Centre', [['Phone screen', 2500, 1700, 6], ['Battery', 1200, 750, 8]]],
-  Hotel: ['Demo Hotel', [['Laundry', 150, 0], ['Breakfast', 350, 0], ['Airport pick-up', 1200, 0]]]
+  Hotel: ['Demo Hotel', [['Laundry', 150, 0], ['Breakfast', 350, 0], ['Airport pick-up', 1200, 0]]],
+  Hardware: ['Demo Hardware Store', []] // its records are in seed-hardware.js
 };
 const SERVICES = new Set(['Haircut', 'Hair colour', 'Consultation', 'Dressing', 'Laundry', 'Breakfast', 'Airport pick-up']);
 (async () => {
@@ -23,7 +24,9 @@ const SERVICES = new Set(['Haircut', 'Hair colour', 'Consultation', 'Dressing', 
       const reg = await post('/auth/register', { name, type, ownerName: 'Demo Owner', phone: '17000000', email, password: pw, gstNo: 'DEMO', plan: 'Enterprise', address: 'Thimphu' }); db.run('UPDATE businesses SET is_demo=1 WHERE id=?', reg.businessId);
       const cust = (await post('/customers', { name: 'Demo Customer', phone: '17000001', creditLimit: 5000 })).id, ids = {}; await post('/suppliers', { name: 'Demo Supplier', phone: '02300000' });
       for (const [n, sell, cost, stock, unit = 'pc', category = ''] of items) { const svc = SERVICES.has(n), batch = type === 'Pharmacy'; ids[n] = (await post('/products', { name: n, sellPrice: sell, purchasePrice: cost, unit, category, kind: svc ? 'service' : 'product', durationMin: svc ? 30 : undefined, minStock: stock ? 5 : 0, tracking: svc || !stock ? 'none' : batch ? 'batch' : 'qty', stock, batchNo: batch ? 'DEMO-1' : undefined, expiryDate: batch ? day(n === 'ORS sachet' ? 20 : 300) : undefined, restricted: n.startsWith('Amox') || undefined, ...(type === 'Clothing' && !stock ? { tracking: 'qty', variants: ['S', 'M', 'L'].map(Size => ({ attrs: { Size }, stock: 6 })) } : {}) })).id; }
-      const staff = async (role, more = {}) => (await post('/users', { username: role.toLowerCase().replace(/ /g, ''), name: `Demo ${role}`, role, password: pw, ...more })).id; await staff('Cashier');
+      const staff = async (role, more = {}) => (await post('/users', { username: role.toLowerCase().replace(/ /g, ''), name: `Demo ${role}`, role, password: pw, ...more })).id;
+      if (type === 'Hardware') { await require('./seed-hardware')({ db, bid: reg.businessId, post, call, day, staff }); console.log(`${name.padEnd(20)} ${email}`); continue; }
+      await staff('Cashier');
       if (type === 'Restaurant') { await staff('Waiter'); const t = []; for (const [n, area] of [['T1', 'Inside'], ['T2', 'Inside'], ['G1', 'Garden']]) t.push((await post('/tables', { name: n, area, seats: 4 })).id); await post('/orders', { orderType: 'Dine-in', tableId: t[0], items: [{ productId: ids['Ema datshi'], qty: 2 }, { productId: ids['Butter tea'], qty: 2 }] }); }
       if (type === 'Electronics') await post('/products', { name: 'Smartphone', sellPrice: 18000, purchasePrice: 15000, tracking: 'serial', warrantyMonths: 12, serials: ['DEMO-IMEI-1', 'DEMO-IMEI-2'] });
       if (type === 'Salon') { const s = await staff('Stylist', { commissionPct: 10 }); await post('/appointments', { customerId: cust, staffId: s, serviceId: ids.Haircut, date: day(1), start: '10:00' }); }

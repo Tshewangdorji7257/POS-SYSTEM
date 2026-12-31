@@ -27,6 +27,7 @@ export function Shell() {
 
   if (!booted) return null;
   if (kind === null) return <Navigate to="/login" replace />;
+  if (kind === 'platform') return <Navigate to="/saas-admin" replace />;
 
   // Bootstrap failed (likely 401 — session invalidated). The api() 401 path
   // will have signed the session out already; we fall through to the redirect

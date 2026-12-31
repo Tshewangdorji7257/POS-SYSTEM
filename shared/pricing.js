@@ -9,6 +9,15 @@
     const tax = round2(gross * r / 100);
     return { taxable: gross, tax, total: round2(gross + tax) };
   }
+  // Price of one of the chosen unit. unit: { factor, sellPrice, wholesalePrice } or null for the product's own unit.
+  // Without its own price a unit costs what is in it; without a wholesale price the retail price is used.
+  function unitPrice(p, unit, level) {
+    const has = x => x !== null && x !== undefined && x !== '', w = level === 'wholesale';
+    if (!unit) return round2(w && has(p.wholesalePrice) ? p.wholesalePrice : p.sellPrice);
+    if (w && has(unit.wholesalePrice)) return round2(unit.wholesalePrice);
+    if (w && has(p.wholesalePrice)) return round2(p.wholesalePrice * unit.factor);
+    return round2(has(unit.sellPrice) ? unit.sellPrice : p.sellPrice * unit.factor);
+  }
   // Best promotion for a product today: { id, name, percent } or null
   function promotionFor(promos, product, date) {
     let best = null;
@@ -50,5 +59,5 @@
     return { lines: done, subtotal: round2(lines.reduce((a, l) => a + round2(l.price * l.qty), 0)), discount: sum('discount'), taxable: sum('taxable'), tax: sum('tax'), charges: extraCharges,
       total: round2(sum('total') + extraCharges), adjust: { base, tierPct, tierAmt, manualType: bd.type, manualValue: value, manualAmt, extra } };
   }
-  return { round2, lineTax, computeBill, promotionFor, lineDiscount, taxFor };
+  return { round2, unitPrice, lineTax, computeBill, promotionFor, lineDiscount, taxFor };
 });

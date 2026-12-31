@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiFail } from '../lib/api';
 import { brandLogo } from '../lib/shared';
 import { getPref, setPref } from '../lib/prefs';
@@ -11,6 +12,7 @@ import { useSessionStore } from '../store/session';
 // the baseline has no focus ring on the first input.
 export function Login() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const kind = useSessionStore((s) => s.kind);
   const signedIn = useSessionStore((s) => s.signedIn);
   const signedOutMessage = useSessionStore((s) => s.signedOutMessage);
@@ -34,6 +36,7 @@ export function Login() {
       // /auth/me shape: { kind: 'business' } — but after login we know; grab the
       // employee from the bootstrap query the Shell will trigger.
       const me = await api<{ kind: 'business' | 'platform' | null }>('GET', '/auth/me');
+      qc.clear(); // never show the previous account's cached records
       signedIn(me.kind);
       nav('/dashboard', { replace: true });
     } catch (x) {

@@ -1,6 +1,6 @@
 # Yuevaan POS
 
-Point of sale and business management for shops, restaurants, pharmacies, clinics, salons, repair centres and hotels in Bhutan. An Express server keeps every record in one SQLite database; the browser runs a React app that talks to it.
+Point of sale and business management for shops, restaurants, pharmacies, clinics, salons, repair centres, hotels and hardware stores in Bhutan. An Express server keeps every record in one SQLite database; the browser runs a React app that talks to it.
 
 ## Start
 
@@ -22,16 +22,7 @@ npm start                     # terminal 1: Express + API on :4000
 npm --prefix web run dev      # terminal 2: Vite on :5173 (proxies /api to :4000)
 ```
 
-Open http://localhost:5173 for the React app with hot reload. If login is refused with "This request came from another website", tell the Vite proxy to rewrite the Origin header on `/api`:
-
-```ts
-// web/vite.config.ts
-'/api': {
-  target: 'http://127.0.0.1:4000',
-  changeOrigin: true,
-  configure: (proxy) => proxy.on('proxyReq', r => r.setHeader('origin', 'http://127.0.0.1:4000')),
-},
-```
+Open http://localhost:5173 for the React app with hot reload.
 
 ### Commands
 
@@ -40,12 +31,12 @@ Open http://localhost:5173 for the React app with hot reload. If login is refuse
 | `npm start` | Starts the server. Serves the landing at `/`, the React app at `/dashboard`, `/pos`, … and the API at `/api/v1/*` |
 | `npm run build` | Builds the React app into `web/dist/` so Express can serve it |
 | `npm run web` | Starts the Vite dev server (hot reload) |
-| `npm test` | 37 server tests on a temporary database |
-| `npm --prefix web test` | 36 React / vitest tests |
+| `npm test` | 47 server tests on a temporary database |
+| `npm --prefix web test` | 38 React / vitest tests |
 | `npm run admin` | Creates a platform administrator (approves subscriptions, manages plans) or resets the password |
 | `npm run backup` | Saves and checks a copy of the database. The server also does this at start and every 6 hours, keeping 28 |
 | `npm run restore -- <file>` | Puts a copy back. Stop the server first; the current database is kept beside it |
-| `npm run demo` | Adds nine practice businesses — one of each type |
+| `npm run demo` | Adds ten practice businesses — one of each type |
 
 ## Settings (environment variables)
 
@@ -65,7 +56,7 @@ Before real use on a network or the internet: serve it over HTTPS through a reve
 | Path | What it is |
 |---|---|
 | `landing.html` | Marketing page served at `/` |
-| `web/src/` | React app (TypeScript + Vite). Screens live in `features/` and `screens/` |
+| `web/src/` | React app (TypeScript + Vite). Screens live in `lib/features/` and `screens/` |
 | `web/dist/` | Built React bundle (produced by `npm run build`) |
 | `server/migrations/` | Database tables. Add a new numbered file for a change; never edit one that has run |
 | `server/routes/` | API under `/api/v1`, one file per area |

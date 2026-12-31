@@ -57,6 +57,14 @@ const ICONS: Record<string, string> = {
   serials: '<path d="M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12"/>',
   finance: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
   commissions: '<circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><path d="M18 6 6 18"/>',
+  // Hardware store
+  hardware: '<path d="M14.500 4.500 19 9l-2.500 2.500-4.500-4.500"/><path d="M6 6.500C8.500 4 12 3 14.500 4.500L10 9 6 6.500Z"/><path d="m11.500 7.500 1.500 1.500L6 20H3v-3l8.500-9.500Z"/>',
+  quotations: '<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
+  building: '<path d="M3 6h18v12H3zM3 10h18M3 14h18M9 6v4M15 6v4M6 10v4M12 10v4M18 10v4M9 14v4M15 14v4"/>',
+  electrical: '<path d="M13 3 5 13.500h6L10 21l8-10.500h-6L13 3Z"/>',
+  plumbing: '<path d="M4 9h9a4 4 0 0 1 4 4v1M4 14h7a1 1 0 0 1 1 1v0M4 7v9M10 9V5M7 5h6M11 15h7"/><path d="M15 17.500s-1.500 1.700-1.500 2.500a1.500 1.500 0 0 0 3 0c0-.8-1.500-2.500-1.500-2.500Z"/>',
+  paint: '<rect x="4" y="4" width="14" height="5" rx="1"/><path d="M18 6.500h2.500V12H12v3M10.500 15h3v6h-3z"/>',
+  tools: '<path d="M14 6a4 4 0 0 0 5 5l-8.500 8.500a2.100 2.100 0 0 1-3-3L16 8"/><path d="m4 4 5 5M3 6l3-3"/>',
   refund: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
 };
 

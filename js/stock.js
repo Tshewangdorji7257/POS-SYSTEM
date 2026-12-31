@@ -1,5 +1,5 @@
 /* Products, variants, barcodes, stock, purchasing, serial numbers and promotions. */
-const UNITS = ['pc', 'kg', 'g', 'l', 'ml', 'plate', 'box', 'pack', 'dozen', 'm', 'pair', 'strip', 'bottle', 'hour', 'session'];
+const UNITS = Object.keys(Catalog.UNITS);
 const TRACK = { qty: 'Count the quantity', batch: 'By batch and expiry date', serial: 'By serial number / IMEI', none: 'Don’t count stock' };
 const seesCost = () => can('editProducts') || ['inventory', 'purchases', 'finance'].some(sees);
 const splitList = (t) => [...new Set(String(t || '').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean))];

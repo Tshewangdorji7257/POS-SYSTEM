@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { initials } from '../lib/format';
 
 // From script.js:286
@@ -7,9 +8,10 @@ export interface ThumbProps {
   name?: string | null;
   image?: string | null;
   cls?: string;
+  icon?: string; // shown instead of the initials when there is no photo
 }
 
-export function Thumb({ name, image, cls = '' }: ThumbProps) {
+export function Thumb({ name, image, cls = '', icon }: ThumbProps) {
   const className = `pthumb ${cls}`.trim();
   if (image) {
     return (
@@ -18,5 +20,5 @@ export function Thumb({ name, image, cls = '' }: ThumbProps) {
       </span>
     );
   }
-  return <span className={className}>{initials(name)}</span>;
+  return <span className={className}>{icon ? <Icon name={icon} /> : initials(name)}</span>;
 }

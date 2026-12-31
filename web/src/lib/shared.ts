@@ -15,7 +15,10 @@ export interface PricingBill {
 export interface PricingPromotion { id: string; name: string; percent: number; scope: 'all' | 'category' | 'product'; target: string; starts: string; ends: string; active: boolean | 0 | 1 }
 export interface PricingTaxRate { id: string; rate: number; mode: 'inclusive' | 'exclusive'; active: boolean | 0 | 1; isDefault?: boolean | 0 | 1; effectiveDate?: string }
 
+export interface PricingUnit { factor: number; sellPrice?: number | null; wholesalePrice?: number | null }
+
 export interface PricingApi {
+  unitPrice(p: { sellPrice: number; wholesalePrice?: number | null }, unit: PricingUnit | null, level: 'retail' | 'wholesale'): number;
   round2(n: number): number;
   lineTax(price: number, qty: number, discount: number, rate: number, inclusive: boolean): { taxable: number; tax: number; total: number };
   computeBill(lines: Array<{ price: number; qty: number; discount?: number; taxRate: number; inclusive: boolean }>, opts?: { tierPct?: number; billDiscount?: { type: 'percent' | 'value'; value: number } | null; charges?: number }): PricingBill;
@@ -27,6 +30,11 @@ export interface PricingApi {
 export interface CatalogType { label: string; modules: string[] }
 export interface CatalogRole { screens: string[]; actions: string[] }
 export interface CatalogApi {
+  UNITS: Record<string, [string, string, number?]>;
+  HARDWARE_UNITS: string[];
+  unitCode(x: string): string;
+  unitName(u: string): string;
+  isDecimalUnit(u: string): boolean;
   TYPES: Record<string, CatalogType>;
   MODULES: Record<string, [string, number?]>;
   OPTIONAL: string[];

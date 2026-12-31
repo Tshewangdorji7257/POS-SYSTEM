@@ -1,4 +1,4 @@
-const Stock = require('../services/stock');
+const Stock = require('../services/stock'), Units = require('../services/units');
 module.exports = ({ route, action, db, C, X }) => {
   const { v, bad, id, outAll } = C;
   route('get', '/batches', ['inventory', 'pos', 'purchases'], (ctx, req) => outAll(req.query.productId ? db.all('SELECT * FROM stock_batches WHERE branch_id=? AND product_id=? AND qty>0 ORDER BY expiry', ctx.branchId, String(req.query.productId)) : db.all('SELECT b.*, p.name, p.unit FROM stock_batches b JOIN products p ON p.id=b.product_id WHERE b.branch_id=? AND b.qty>0 ORDER BY COALESCE(b.expiry,\'9999\')', ctx.branchId)));
@@ -9,8 +9,8 @@ module.exports = ({ route, action, db, C, X }) => {
   // Adjustment: set how many there really are, or add / take away
   route('post', '/stock/adjust', 'inventory', (ctx, req) => { action(ctx, 'adjustStock'); return db.tx(() => {
     const b = req.body, p = X.own(db, ctx, 'products', b.productId, 'Product'), type = v.one(b.type, ['Stock In', 'Stock Out', 'Count', 'Damaged', 'Expired', 'Own use'], 'Movement type'), note = v.opt(b.note, 'Note', 300);
-    if (p.pack_product_id) throw bad('Adjust the single item instead of the pack.'); let qty;
-    if (type === 'Count') { const have = Stock.level(db, ctx.branchId, p.id).qty, real = C.q3(v.num(b.qty, 'Counted quantity')); if (p.tracking !== 'qty') throw bad('Count batches and serial numbers one by one with Stock In or Stock Out.'); qty = C.q3(real - have); if (!qty) return { change: 0 }; } else qty = v.qty(b.qty) * (type === 'Stock In' ? 1 : -1);
+    if (p.pack_product_id) throw bad('Adjust the single item instead of the pack.'); let qty; const unit = Units.pick(db, p, b.unitId);
+    if (type === 'Count') { const have = Stock.level(db, ctx.branchId, p.id).qty, real = C.q3(v.num(b.qty, 'Counted quantity') * unit.factor); if (p.tracking !== 'qty') throw bad('Count batches and serial numbers one by one with Stock In or Stock Out.'); qty = C.q3(real - have); if (!qty) return { change: 0 }; } else qty = Units.toBase(p, v.qty(b.qty), unit.factor) * (type === 'Stock In' ? 1 : -1);
     const o = { type, note, refType: 'adjust', batchNo: b.batchNo, expiry: b.expiryDate, batchId: b.batchId, serials: b.serials, noRecipe: true, allowExpired: true, serialStatus: type };
     if (qty > 0) { const has = b.purchasePrice !== undefined && b.purchasePrice !== '', cost = has ? v.money(b.purchasePrice, 'Purchase price') : undefined, sell = b.sellPrice !== undefined && b.sellPrice !== '' ? v.money(b.sellPrice, 'Selling price') : undefined; if (sell !== undefined) action(ctx, 'editProducts');
       Stock.receive(db, ctx, p, qty, { ...o, cost, ...(type === 'Stock In' && has ? { oldCost: p.purchase_price_c, oldSell: p.sell_price_c, sell: sell ?? p.sell_price_c } : {}) }); if (has) db.run('UPDATE products SET purchase_price_c=? WHERE id=?', cost, p.id); if (sell !== undefined) db.run('UPDATE products SET sell_price_c=? WHERE id=?', sell, p.id); }

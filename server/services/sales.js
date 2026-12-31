@@ -1,4 +1,4 @@
-const C = require('../lib/core'), P = require('../../shared/pricing'), Catalog = require('../../shared/catalog'), Stock = require('./stock');
+const C = require('../lib/core'), P = require('../../shared/pricing'), Catalog = require('../../shared/catalog'), Stock = require('./stock'), Units = require('./units');
 const { own, ownHere, audit, openShift } = require('../lib/context');
 const { v, bad, conflict, denied, cents, out, outAll } = C;
 const nu = (c) => c / 100;
@@ -24,16 +24,28 @@ function modifiersFor(db, ctx, p, picked) {
   return list;
 }
 // Reads prices, GST and promotions from the database. The browser only says what was picked.
-function priceLines(db, ctx, items) {
+// Wholesale prices are for wholesale customers; giving them to anyone else is a discount.
+function priceLevel(ctx, b, cust) {
+  const level = v.one(b.priceLevel || 'retail', ['retail', 'wholesale'], 'Price level');
+  if (level === 'wholesale' && !(cust && cust.type === 'Wholesale Customer') && !ctx.can('discount')) throw denied("You don't have permission to give wholesale prices to this customer."); return level;
+}
+// Wholesale prices already are the customer's discount, so the customer-type discount isn't taken off again.
+function billFor(ctx, cust, b, lines, src = {}) {
+  const bd = b.billDiscount && Number(b.billDiscount.value) > 0 ? { type: v.one(b.billDiscount.type, ['percent', 'value'], 'Discount type'), value: v.num(b.billDiscount.value, 'Discount') } : null;
+  if (bd && !ctx.can('discount')) throw denied("You don't have permission to give discounts.");
+  return { bd, bill: P.computeBill(lines, { tierPct: cust && !src.noTier && src.level !== 'wholesale' ? Number(ctx.biz.pricing[cust.type]) || 0 : 0, billDiscount: bd, charges: v.num(b.charges, 'Extra charges', { req: false }) }) };
+}
+function priceLines(db, ctx, items, level = 'retail') {
   const rates = taxRates(db, ctx), promos = outAll(db.all('SELECT * FROM promotions WHERE business_id=? AND active=1', ctx.bid)), day = C.today();
   return items.map(i => {
     const p = Stock.product(db, ctx, i.productId); if (!p.active || !p.sellable) throw bad(`${p.name} is not for sale any more.`); if (p.has_variants) throw bad(`Choose a size or colour for ${p.name}.`);
-    const qty = v.qty(i.qty), mods = modifiersFor(db, ctx, p, i.modifiers), price = P.round2(nu(p.sell_price_c) + mods.reduce((s, m) => s + m.price, 0));
+    const qty = v.qty(i.qty), unit = Units.pick(db, p, i.orderItemId ? null : i.unitId); if (unit.id && p.tracking === 'serial') throw bad(`${p.name} is sold one by one.`); Units.whole(ctx, p, unit.unit, qty);
+    const mods = modifiersFor(db, ctx, p, i.modifiers), price = P.round2(P.unitPrice(out(p), unit.id ? out(unit) : null, level) + mods.reduce((s, m) => s + m.price, 0));
     const manual = v.num(i.discount, 'Discount', { req: false }); if (manual > 0 && !ctx.can('discount')) throw denied("You don't have permission to give discounts.");
     if (manual > price * qty) throw bad(`The discount on ${p.name} is more than its price.`);
     const promo = P.promotionFor(promos, { id: p.id, parentId: p.parent_id, category: p.category }, day), tax = P.taxFor(p.tax_id, rates, day, registered(ctx));
     let staff = null; if (i.staffId) staff = own(db, ctx, 'users', i.staffId, 'Staff member');
-    return { p, productId: p.id, name: p.name, price, qty, discount: P.lineDiscount(price, qty, manual, promo), taxRate: tax.rate, inclusive: tax.inclusive, modifiers: mods.length || promo ? { options: mods, promo: promo ? `${promo.name} −${promo.percent}%` : undefined } : null,
+    return { p, productId: p.id, name: p.name, unitId: unit.id, unit: unit.unit, factor: unit.factor, price, qty, discount: P.lineDiscount(price, qty, manual, promo), taxRate: tax.rate, inclusive: tax.inclusive, modifiers: mods.length || promo ? { options: mods, promo: promo ? `${promo.name} −${promo.percent}%` : undefined } : null,
       serials: i.serials, batchId: i.batchId, staff, commissionPct: staff ? (p.commission_pct || staff.commission_pct) : 0, orderItemId: i.orderItemId };
   });
 }
@@ -42,9 +54,7 @@ function postSale(db, ctx, b, lines, src = {}) {
   const day = C.local(), at = C.now(), shift = openShift(db, ctx), set = ctx.biz.settings;
   if (set.requireShift && !shift) throw bad('Open your till in Cash Closing before selling.', { code: 'SHIFT' });
   const cust = b.customerId ? own(db, ctx, 'customers', b.customerId, 'Customer') : null;
-  const bd = b.billDiscount && Number(b.billDiscount.value) > 0 ? { type: v.one(b.billDiscount.type, ['percent', 'value'], 'Discount type'), value: v.num(b.billDiscount.value, 'Discount') } : null;
-  if (bd && !ctx.can('discount')) throw denied("You don't have permission to give discounts.");
-  const bill = P.computeBill(lines, { tierPct: cust && !src.noTier ? Number(ctx.biz.pricing[cust.type]) || 0 : 0, billDiscount: bd, charges: v.num(b.charges, 'Extra charges', { req: false }) }), total = cents(bill.total);
+  const { bill } = billFor(ctx, cust, b, lines, src), total = cents(bill.total);
   if (b.expectedTotal !== undefined && cents(b.expectedTotal) !== total) throw conflict(`Prices have changed. The new total is ${C.money(total)}.`, { code: 'PRICE', total: nu(total) });
 
   const pays = (Array.isArray(b.payments) ? b.payments : []).map(p => ({ method: v.one(p && p.method, Catalog.PAYMENTS.methods, 'Payment method'), amount: v.money(p.amount, 'Payment amount'), fee: v.money(p.chargesFee, 'Handling fee', { req: false }), cash: p.cashReceived ? v.money(p.cashReceived, 'Cash received') : 0,
@@ -52,6 +62,7 @@ function postSale(db, ctx, b, lines, src = {}) {
   const sum = (f) => pays.filter(f).reduce((s, p) => s + p.amount, 0), credit = sum(p => p.method === 'Credit');
   if (sum(() => true) !== total) throw bad(`The payments add up to ${C.money(sum(() => true))}, but the bill is ${C.money(total)}.`);
   if (credit && !cust) throw bad('Choose a customer for a credit sale.');
+  const due = credit ? v.date(b.dueDate, 'Due date', { req: false }) : null; if (due && due < day.date) throw bad('The due date is in the past.');
   const warnings = [];
   if (credit && cust.credit_limit_c && cust.balance_c + credit > cust.credit_limit_c) { const m = `${cust.name} would owe ${C.money(cust.balance_c + credit)}, over the limit of ${C.money(cust.credit_limit_c)}.`; if (set.blockOverLimit) throw conflict(m); warnings.push(m); }
   for (const p of pays) {
@@ -72,14 +83,14 @@ function postSale(db, ctx, b, lines, src = {}) {
   const earned = pointCfg && cust ? Math.floor(nu(total - pointPay) / pointCfg.spend) : 0;
   db.insert('sales', { id: saleId, business_id: ctx.bid, branch_id: ctx.branchId, invoice_no: invoice, idempotency_key: b.key, date: day.date, time: day.time, created_at: at, user_id: ctx.user.id, cashier: ctx.byName, customer_id: cust ? cust.id : null, order_type: v.opt(b.orderType, 'Order type', 40), table_no: src.tableNo || v.opt(b.tableNo, 'Table', 40),
     subtotal_c: cents(bill.subtotal), discount_c: cents(bill.discount), taxable_c: cents(bill.taxable), tax_c: cents(bill.tax), charges_c: cents(bill.charges), total_c: total, paid_c: total - credit, credit_c: credit, status: 'Completed', bill_adjust_json: JSON.stringify({ ...bill.adjust, custType: cust ? cust.type : '' }),
-    source_type: src.type || null, source_id: src.id || null, prescription_id: rx ? rx.id : null, shift_id: shift ? shift.id : null, points_earned: earned, points_used: used });
+    source_type: src.type || null, source_id: src.id || null, prescription_id: rx ? rx.id : null, shift_id: shift ? shift.id : null, points_earned: earned, points_used: used, due_date: due, price_level: src.level || 'retail' });
   let cost = 0;
   bill.lines.forEach(l => {
     let took = { cost: l.cost || 0, parts: l.parts || [] };
-    if (!l.skipStock) took = Stock.consume(db, ctx, l.p, l.qty, { type: 'Sale', refType: 'sale', refId: saleId, note: invoice, serials: l.serials, batchId: l.batchId });
+    if (!l.skipStock) took = Stock.consume(db, ctx, l.p, Units.toBase(l.p, l.qty, l.factor || 1), { type: 'Sale', refType: 'sale', refId: saleId, note: l.unitId ? `${invoice} · ${l.qty} ${Catalog.unitName(l.unit)}` : invoice, serials: l.serials, batchId: l.batchId });
     cost += took.cost;
     took.parts.filter(x => x.serialId && !l.skipStock).forEach(x => db.run('UPDATE serials SET sale_id=?, customer_id=?, sold_at=?, warranty_until=? WHERE id=?', saleId, cust ? cust.id : null, at, l.p.warranty_months ? C.addMonths(day.date, l.p.warranty_months) : null, x.serialId));
-    db.insert('sale_items', { id: C.id('sit'), sale_id: saleId, product_id: l.productId || null, name: l.name, price_c: cents(l.price), qty: l.qty, discount_c: cents(l.discount), tax_rate: l.taxRate, inclusive: l.inclusive ? 1 : 0, taxable_c: cents(l.taxable), tax_c: cents(l.tax), total_c: cents(l.total), cost_c: took.cost,
+    db.insert('sale_items', { id: C.id('sit'), sale_id: saleId, product_id: l.productId || null, name: l.name, unit: l.unit || '', unit_factor: l.factor || 1, price_c: cents(l.price), qty: l.qty, discount_c: cents(l.discount), tax_rate: l.taxRate, inclusive: l.inclusive ? 1 : 0, taxable_c: cents(l.taxable), tax_c: cents(l.tax), total_c: cents(l.total), cost_c: took.cost,
       modifiers_json: l.modifiers ? JSON.stringify(l.modifiers) : null, serials_json: took.parts.some(x => x.serial) ? JSON.stringify(took.parts.filter(x => x.serial).map(x => x.serial)) : null, stock_json: JSON.stringify(took.parts), staff_id: l.staff ? l.staff.id : null, order_item_id: l.orderItemId || null, commission_c: Math.round(cents(l.taxable) * (l.commissionPct || 0) / 100) });
   });
   db.run('UPDATE sales SET cost_c=? WHERE id=?', cost, saleId);
@@ -102,7 +113,7 @@ function checkout(db, ctx, b) {
   b.key = keyOf(b);
   return db.tx(() => {
     const seen = repeat(db, ctx, b.key); if (seen) return { sale: saleOut(db, seen.id), repeated: true, warnings: [] };
-    const lines = priceLines(db, ctx, v.list(b.items, 'item')), src = {}; let order, appt;
+    const src = { level: priceLevel(ctx, b, b.customerId ? own(db, ctx, 'customers', b.customerId, 'Customer') : null) }, lines = priceLines(db, ctx, v.list(b.items, 'item'), src.level); let order, appt;
     if (b.orderId) {
       order = ownHere(db, ctx, 'orders', b.orderId, 'Order'); if (order.billed) throw conflict(`${order.order_no} has already been billed.`); if (order.status === 'Cancelled') throw conflict(`${order.order_no} was cancelled.`);
       Object.assign(src, { type: 'order', id: order.id }); if (order.table_id) src.tableNo = db.get('SELECT name FROM dining_tables WHERE id=?', order.table_id).name;
@@ -138,6 +149,7 @@ function voidSale(db, ctx, sid, reason) {
       db.all('SELECT * FROM sale_items WHERE sale_id=? AND order_item_id IS NOT NULL', s.id).forEach(i => db.run('UPDATE order_items SET billed_qty=MAX(0,ROUND(billed_qty-?,3)) WHERE id=?', i.qty, i.order_item_id));
       db.run('UPDATE orders SET billed=0 WHERE id=?', s.source_id);
     }
+    if (s.source_type === 'quotation') db.run('UPDATE quotations SET sale_id=NULL WHERE id=?', s.source_id);
     if (s.source_type === 'job') db.run("UPDATE jobs SET sale_id=NULL, status='Ready', warranty_until=NULL WHERE id=?", s.source_id);
     if (s.source_type === 'reservation') db.run("UPDATE reservations SET sale_id=NULL, status='Checked in', left_at=NULL WHERE id=?", s.source_id);
     if (s.source_type === 'appointment') db.run("UPDATE appointments SET sale_id=NULL, status='Arrived' WHERE id=?", s.source_id);
@@ -178,4 +190,4 @@ function refund(db, ctx, sid, b) {
 }
 const takeSafe = (parts, sold, qty, serials) => parts.length ? Stock.takeBack(parts, sold, qty, serials) : [];
 
-module.exports = { checkout, postSale, priceLines, modifiersFor, voidSale, refund, saleOut, registered, taxRates, repeat, keyOf, CHECKED };
+module.exports = { checkout, postSale, priceLines, priceLevel, billFor, modifiersFor, voidSale, refund, saleOut, registered, taxRates, repeat, keyOf, CHECKED };

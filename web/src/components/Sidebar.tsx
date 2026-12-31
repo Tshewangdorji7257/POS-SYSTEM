@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { NAV_GROUPS, labelOf } from '../lib/nav';
+import { NAV_GROUPS, TYPE_ICONS, labelOf } from '../lib/nav';
 import { sees } from '../lib/permissions';
 import { Icon } from './Icon';
 import { brandLogo, Catalog } from '../lib/shared';
@@ -37,7 +37,7 @@ export function Sidebar({ tenant }: SidebarProps) {
         <img src={biz.logo || brandLogo()} alt="" />
         <div className="brand-text">
           <div className="mark">{biz.name}</div>
-          <div className="sub">{isBranch ? tenant.branch.name : typeLabel}</div>
+          <div className="sub">{TYPE_ICONS[biz.type] ? <Icon name={TYPE_ICONS[biz.type]!} size={13} /> : null} {isBranch ? tenant.branch.name : typeLabel}</div>
         </div>
       </div>
       <nav className="nav-list" data-keep="nav" aria-label="Main">

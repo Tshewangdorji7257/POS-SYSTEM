@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiFail } from '../lib/api';
 import { brandLogo } from '../lib/shared';
+import { TYPE_ICONS } from '../lib/nav';
 import { setPref } from '../lib/prefs';
 import { useSessionStore } from '../store/session';
 import { CurrencyPicker } from '../components/CurrencyPicker';
@@ -19,10 +21,12 @@ interface PublicSetup {
 // until a user interacts; stabilize CSS hides the map pane in diffs.
 export function Register() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const signedIn = useSessionStore((s) => s.signedIn);
   const [setup, setSetup] = useState<PublicSetup | null>(null);
   const [setupErr, setSetupErr] = useState('');
   const [error, setError] = useState('');
+  const [type, setType] = useState('');
   const [busy, setBusy] = useState(false);
   const [baseCurrency, setBaseCurrency] = useState('BTN');
 
@@ -45,6 +49,7 @@ export function Register() {
       const r = await api<{ businessId: string }>('POST', '/auth/register', body);
       setPref('last-login:login', body.email || '');
       setPref('last-login:username', '');
+      qc.clear(); // never show the previous account's cached records
       signedIn('business');
       nav('/dashboard', { replace: true });
       void r;
@@ -83,10 +88,13 @@ export function Register() {
             </div>
             <div className="field">
               <label htmlFor="r-type">Business type</label>
-              <select id="r-type" name="type" required defaultValue="">
+              <div className="type-pick">
+              {TYPE_ICONS[type] ? <span className="kpi-ic"><Icon name={TYPE_ICONS[type]!} /></span> : null}
+              <select id="r-type" name="type" required value={type} onChange={(e) => setType(e.target.value)}>
                 <option value="">Choose a type</option>
                 {setup.types.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
+              </div>
               <div className="hint">This decides which screens you get. You can switch extra ones on later.</div>
             </div>
             <div className="field">

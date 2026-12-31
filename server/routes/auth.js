@@ -1,4 +1,4 @@
-const Catalog = require('../../shared/catalog');
+const Catalog = require('../../shared/catalog'), Units = require('../services/units');
 module.exports = ({ open, route, db, opts, C, X }) => {
   const { v, bad, id, now } = C;
   // Slows down password guessing: per account in the database, per address in memory.
@@ -26,6 +26,7 @@ module.exports = ({ open, route, db, opts, C, X }) => {
       const end = new Date(Date.now() + 30 * 864e5).toISOString();
       db.insert('subscriptions', { business_id: bid, plan, status: 'Trial', started_at: now(), expires_at: end }); db.insert('subscription_events', { id: id('se'), business_id: bid, event: `30-day trial of ${plan} started`, at: now() });
       db.insert('tax_rates', { id: id('tax'), business_id: bid, name: 'GST Standard', rate: 5, mode: 'exclusive', is_default: 1, effective_date: '2026-01-01' }); db.insert('tax_rates', { id: id('tax'), business_id: bid, name: 'GST Zero-rated', rate: 0, mode: 'exclusive', effective_date: '2026-01-01' });
+      if (type === 'Hardware') Units.seedCategories(db, bid);
       return { bid, br, uid };
     });
     X.startSession(db, res, { userId: made.uid, branchId: made.br }, opts.secure); return { businessId: made.bid };

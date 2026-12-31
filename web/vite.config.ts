@@ -10,7 +10,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api':       'http://127.0.0.1:4000',
+      // Keep the browser's Host header. The string shorthand turns changeOrigin on,
+      // which makes Host differ from Origin, and the server then refuses every
+      // POST (sign-in included) as coming "from another website".
+      '/api':       { target: 'http://127.0.0.1:4000', changeOrigin: false },
       '/shared':    'http://127.0.0.1:4000',
       '/qrcode.js': 'http://127.0.0.1:4000',
       '/logo.js':   'http://127.0.0.1:4000',

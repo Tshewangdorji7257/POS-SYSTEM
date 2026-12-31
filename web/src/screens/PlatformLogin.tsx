@@ -4,12 +4,14 @@
 
 import { FormEvent, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiFail } from '../lib/api';
 import { brandLogo } from '../lib/shared';
 import { useSessionStore } from '../store/session';
 
 export function PlatformLogin() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const kind = useSessionStore((s) => s.kind);
   const signedIn = useSessionStore((s) => s.signedIn);
   const [error, setError] = useState('');
@@ -25,6 +27,7 @@ export function PlatformLogin() {
     setError(''); setBusy(true);
     try {
       await api('POST', '/auth/platform', { username, password });
+      qc.clear(); // never show the previous account's cached records
       signedIn('platform');
       nav('/saas-admin', { replace: true });
     } catch (x) {

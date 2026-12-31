@@ -34,7 +34,7 @@ function createApp(db, opts = {}) {
   t.platform = (method, url, fn) => api[method](url, wrap((req, res) => { const c = X.loadContext(db, req); if (!c || !c.platform) throw new C.ApiError(401, 'Please sign in as a platform administrator.'); return fn(c, req, res); }));
   t.action = (ctx, a) => { if (!ctx.can(a)) throw C.denied(); };
 
-  for (const f of ['auth', 'bootstrap', 'catalog', 'purchasing', 'inventory', 'people', 'selling', 'money', 'settings', 'restaurant', 'appointments', 'clinic', 'jobs', 'hotel', 'reports', 'platform']) require('./routes/' + f)(t);
+  for (const f of ['auth', 'bootstrap', 'catalog', 'purchasing', 'inventory', 'people', 'selling', 'quotations', 'money', 'settings', 'restaurant', 'appointments', 'clinic', 'jobs', 'hotel', 'reports', 'platform']) require('./routes/' + f)(t);
   api.use((req, res, next) => next(C.notFound('There is no such address in the API.')));
 
   // Only the files the app needs are served. The database, server code and data folder never are.

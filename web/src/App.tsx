@@ -8,34 +8,37 @@ import { Login } from './screens/Login';
 import { Register } from './screens/Register';
 import { PlatformLogin } from './screens/PlatformLogin';
 import { Platform } from './screens/Platform';
-import { Dashboard } from './features/dashboard/Dashboard';
-import { Pos } from './features/pos/Pos';
-import { Receipt } from './features/pos/Receipt';
-import { Products } from './features/stock/Products';
-import { Inventory } from './features/stock/Inventory';
-import { Purchases } from './features/stock/Purchases';
-import { Serials } from './features/stock/Serials';
-import { Promotions } from './features/stock/Promotions';
-import { Customers } from './features/people/Customers';
-import { Suppliers } from './features/people/Suppliers';
-import { Employees } from './features/people/Employees';
-import { Branches } from './features/people/Branches';
-import { Settings } from './features/people/Settings';
-import { Subscription } from './features/people/Subscription';
-import { Payments } from './features/finance/Payments';
-import { Cash } from './features/finance/Cash';
-import { Expenses } from './features/finance/Expenses';
-import { Gst } from './features/finance/Gst';
-import { Commissions } from './features/finance/Commissions';
-import { Reports } from './features/finance/Reports';
-import { Finance } from './features/finance/Finance';
-import { Orders } from './features/service/Orders';
-import { Tables } from './features/service/Tables';
-import { Appointments } from './features/service/Appointments';
-import { Patients, PatientRecord, Prescriptions } from './features/service/Patients';
-import { Jobs } from './features/service/Jobs';
-import { Rooms } from './features/service/Rooms';
-import { Reservations } from './features/service/Reservations';
+import { Dashboard } from './lib/features/dashboard/Dashboard';
+import { Pos } from './lib/features/pos/Pos';
+import { Receipt } from './lib/features/pos/Receipt';
+import { Invoices } from './lib/features/pos/Invoices';
+import { Quotations, QuotationPage } from './lib/features/pos/Quotations';
+import { Audit } from './lib/features/people/Audit';
+import { Products } from './lib/features/stock/Products';
+import { Inventory } from './lib/features/stock/Inventory';
+import { Purchases } from './lib/features/stock/Purchases';
+import { Serials } from './lib/features/stock/Serials';
+import { Promotions } from './lib/features/stock/Promotions';
+import { Customers } from './lib/features/people/Customers';
+import { Suppliers } from './lib/features/people/Suppliers';
+import { Employees } from './lib/features/people/Employees';
+import { Branches } from './lib/features/people/Branches';
+import { Settings } from './lib/features/people/Settings';
+import { Subscription } from './lib/features/people/Subscription';
+import { Payments } from './lib/features/finance/Payments';
+import { Cash } from './lib/features/finance/Cash';
+import { Expenses } from './lib/features/finance/Expenses';
+import { Gst } from './lib/features/finance/Gst';
+import { Commissions } from './lib/features/finance/Commissions';
+import { Reports } from './lib/features/finance/Reports';
+import { Finance } from './lib/features/finance/Finance';
+import { Orders } from './lib/features/service/Orders';
+import { Tables } from './lib/features/service/Tables';
+import { Appointments } from './lib/features/service/Appointments';
+import { Patients, PatientRecord, Prescriptions } from './lib/features/service/Patients';
+import { Jobs } from './lib/features/service/Jobs';
+import { Rooms } from './lib/features/service/Rooms';
+import { Reservations } from './lib/features/service/Reservations';
 import { api } from './lib/api';
 import { useSessionStore } from './store/session';
 
@@ -83,6 +86,16 @@ export default function App() {
             </Route>
             <Route element={<RequireScreen name="pos" />}>
               <Route path="/pos" element={<Pos />} />
+            </Route>
+            <Route element={<RequireScreen name="invoices" />}>
+              <Route path="/invoices" element={<Invoices />} />
+            </Route>
+            <Route element={<RequireScreen name="quotations" />}>
+              <Route path="/quotations" element={<Quotations />} />
+              <Route path="/quotations/:id" element={<QuotationPage />} />
+            </Route>
+            <Route element={<RequireScreen name="audit" />}>
+              <Route path="/audit" element={<Audit />} />
             </Route>
             <Route element={<RequireScreen name="receipt" />}>
               <Route path="/invoices/:id" element={<Receipt />} />
