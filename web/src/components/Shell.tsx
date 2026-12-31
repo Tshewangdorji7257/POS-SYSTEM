@@ -25,6 +25,8 @@ export function Shell() {
   // and the topbar can read it without passing tenant everywhere.
   useEffect(() => { if (me) signedIn('business', me); }, [me, signedIn]);
 
+  useEffect(() => setNavOpen(false), [pathname]); // the phone menu closes once a screen is chosen
+
   if (!booted) return null;
   if (kind === null) return <Navigate to="/login" replace />;
   if (kind === 'platform') return <Navigate to="/saas-admin" replace />;
@@ -54,10 +56,10 @@ export function Shell() {
 
   return (
     <div id="app-shell" className={`${miniClass}${posMode}${openClass}`.trim()}>
-      <div className="nav-scrim" onClick={() => { setNavOpen(false); setNavMini(!navMini); }} />
+      <div className="nav-scrim" onClick={() => setNavOpen(false)} />
       <Sidebar tenant={tenant} />
       <div className="main">
-        <Topbar tenant={tenant} onToggleNav={() => setNavOpen((v) => !v)} />
+        <Topbar tenant={tenant} onToggleNav={() => (window.innerWidth <= 900 ? setNavOpen((v) => !v) : setNavMini(!navMini))} />
         {!allowed ? (
           <div className="pw-banner">
             <span>

@@ -31,9 +31,9 @@ Open http://localhost:5173 for the React app with hot reload.
 | `npm start` | Starts the server. Serves the landing at `/`, the React app at `/dashboard`, `/pos`, … and the API at `/api/v1/*` |
 | `npm run build` | Builds the React app into `web/dist/` so Express can serve it |
 | `npm run web` | Starts the Vite dev server (hot reload) |
-| `npm test` | 47 server tests on a temporary database |
-| `npm --prefix web test` | 38 React / vitest tests |
-| `npm run admin` | Creates a platform administrator (approves subscriptions, manages plans) or resets the password |
+| `npm test` | 52 server tests on a temporary database |
+| `npm --prefix web test` | 41 React / vitest tests |
+| `npm run admin` | Creates a platform administrator (approves subscriptions, manages plans, resets a locked-out owner's password) or resets the password |
 | `npm run backup` | Saves and checks a copy of the database. The server also does this at start and every 6 hours, keeping 28 |
 | `npm run restore -- <file>` | Puts a copy back. Stop the server first; the current database is kept beside it |
 | `npm run demo` | Adds ten practice businesses — one of each type |

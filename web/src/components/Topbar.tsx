@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from './Icon';
 import { Avatar } from './Avatar';
+import { ChangePassword } from './ChangePassword';
 import { CurrencyPicker } from './CurrencyPicker';
 import { labelOf } from '../lib/nav';
 import { sees } from '../lib/permissions';
@@ -40,6 +41,7 @@ export function Topbar({ tenant, onToggleNav }: TopbarProps) {
   const dispCur = displayCurrency(tenant);
 
   const [openMenu, setOpenMenu] = useState<null | 'notif' | 'user'>(null);
+  const [pwOpen, setPwOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!openMenu) return;
@@ -122,12 +124,16 @@ export function Topbar({ tenant, onToggleNav }: TopbarProps) {
                 <Icon name="settings" />Settings
               </button>
             ) : null}
+            <button className="menu-item" onClick={() => { setOpenMenu(null); setPwOpen(true); }}>
+              <Icon name="key" />Change password
+            </button>
             <button className="menu-item danger" onClick={logout}>
               <Icon name="logout" />Log out
             </button>
           </div>
         </div>
       </div>
+      {pwOpen ? <ChangePassword onClose={() => setPwOpen(false)} /> : null}
     </header>
   );
 }

@@ -109,7 +109,7 @@ export function Login() {
           </button>
         </form>
         <div className="auth-note">
-          Forgotten your password? Your owner or administrator can set a new one in Employees.
+          Forgotten your password? Your owner can set a new one in Employees. Owners: call the platform administrator.
         </div>
         <div className="auth-links">
           <button className="link-btn" onClick={() => nav('/register')}>Register a new business</button>
